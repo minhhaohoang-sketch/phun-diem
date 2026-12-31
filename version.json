@@ -1,7 +1,7 @@
 {
-  "versionCode": 53,
-  "versionName": "1.52",
+  "versionCode": 54,
+  "versionName": "1.53",
   "apk": "PhunDiem.apk",
-  "sha256": "fc565a28cadf0f6d2941ca6d6990810ea9c32549dcef508047744efa4eb75181",
-  "notes": "Nút Cập nhật to ở đáy màn hình chính, kèm số phiên bản."
+  "sha256": "140b1bb695aa2274058bd271006a932119873439a3ddfee56a493242ba4fb5b0",
+  "notes": "Từ bản này, tính năng mới cập nhật ngay trong app, không qua màn Cài đặt."
 }

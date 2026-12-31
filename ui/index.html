@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Phun điểm</title>
+<style>
+:root{
+  --bg:#0f1216;--panel:#1a1f26;--panel2:#232a33;--line:#2f3843;--text:#f2f4f7;--muted:#9aa4b2;
+  --accent:#ffb020;--accentText:#111;--red:#ff453a;--green:#30d158;--blue:#0a84ff;--shadow:0 6px 24px rgba(0,0,0,.45);
+}
+body.light{
+  --bg:#ffffff;--panel:#f3f4f6;--panel2:#e6e8ec;--line:#c9ced6;--text:#000000;--muted:#3d4552;
+  --accent:#ff9500;--accentText:#000;--red:#e00000;--green:#008a2e;--blue:#0050d0;--shadow:0 4px 16px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Roboto,"Segoe UI",system-ui,sans-serif;font-size:16px;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;user-select:text;-webkit-user-select:text}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:30px}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line);min-height:56px}
+.top h1{font-size:20px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.ib:active{background:var(--panel2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-weight:600;min-height:48px}
+.btn.pri{background:var(--accent);color:var(--accentText);border-color:transparent}
+.btn.ok{background:var(--green);color:#fff;border-color:transparent}
+.btn.danger{color:var(--red)}
+.btn:active{filter:brightness(.85)}
+.btn[disabled]{opacity:.45}
+.scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+/* Trang công trình */
+#projList{padding:12px;display:flex;flex-direction:column;gap:10px;padding-bottom:100px}
+.bakRow{display:flex;gap:10px;margin-top:6px}
+.bakRow .btn{flex:1;font-size:15px}
+body.tab #projList .bakRow{grid-column:1/-1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 14px 14px 16px;display:flex;align-items:center;gap:10px}
+.card .t{flex:1;min-width:0}
+.card .n{font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .s{color:var(--muted);font-size:14px;margin-top:4px}
+.bar{height:6px;border-radius:3px;background:var(--panel2);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+.fab{position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:var(--shadow)}
+#home .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
+#home .scroll{padding-bottom:70px}
+#homeFoot{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+#hfInfo{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+#hfVer{font-size:17px;font-weight:800;color:var(--muted)}#hfVer small{font-size:12px;font-weight:600}
+#hfMsg{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hfMsg.ok{color:#30d158}#hfMsg.bad{color:var(--red)}
+#hfUpd{min-height:52px;padding:8px 22px;font-size:18px;font-weight:800;color:var(--accent);border:2px solid var(--accent)}
+#hfUpd .hfIc{display:inline-block;font-size:21px}#hfUpd.busy .hfIc{animation:hfSpin 1s linear infinite}#hfUpd:disabled{opacity:.6}
+@keyframes hfSpin{to{transform:rotate(360deg)}}
+.empty{color:var(--muted);text-align:center;padding:48px 24px;line-height:1.6}
+/* Bản đồ */
+#map{background:var(--bg)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#mapTop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:6px;padding:8px;padding-top:max(8px,env(safe-area-inset-top));pointer-events:none}
+#mapTop > *{pointer-events:auto}
+.glass{background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px}
+#mapTitle{flex:1;min-width:0;padding:6px 12px;display:flex;flex-direction:column}
+#mapTitle b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+#mapTitle span{font-size:13px;color:var(--muted)}
+#sysBadge{font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+#sysBadge.loc{color:var(--accent)}
+#iOrig{color:var(--muted);font-size:14px;font-family:"Roboto Mono",monospace;margin-top:2px}
+#fileBar{position:absolute;left:8px;right:8px;top:calc(70px + env(safe-area-inset-top));display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px}
+#fileBar.open{border-color:#30d158}
+#fbMain{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left;padding:4px 0}
+#fbName{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fbName:before{content:"📄 "}
+#fbInfo{font-size:12px;color:var(--muted)}
+#fbLock{width:44px;height:40px}
+.card.curf{border-color:var(--accent)}
+#snack{position:absolute;left:10px;right:10px;top:calc(120px + env(safe-area-inset-top));bottom:auto;display:none;align-items:center;gap:8px;padding:6px 8px 6px 12px;background:var(--text);color:var(--bg);border-radius:14px;z-index:30;box-shadow:var(--shadow)}
+#snack.on{display:flex}
+#snack span{flex:1;min-width:0;font-weight:600;font-size:13.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#snack button{color:var(--accent);font-weight:800;font-size:14.5px;padding:6px 8px}
+#side{position:absolute;right:6px;top:calc(130px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:4}
+#sideTog{width:34px;height:30px;border-radius:10px;border:1.5px solid rgba(0,0,0,.4);background:rgba(255,255,255,.85);color:#111;font-size:22px;font-weight:900;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#sideBox{display:flex;flex-direction:column;gap:7px}
+#side.hid{right:0}
+#side.hid #sideBox{display:none}
+#side.hid #sideTog{border-radius:10px 0 0 10px;border-right:0;height:56px;width:26px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:70px;min-height:58px;padding:6px 3px 5px;border-radius:14px;border:1.5px solid rgba(0,0,0,.38);background:rgba(255,255,255,.86);color:#111;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:11.5px;font-weight:700;line-height:1.12;text-align:center}
+.tile:active{background:rgba(255,255,255,.98);transform:scale(.97)}
+.tile svg{flex:none}
+.tile.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+#btnMe.live{background:#2f8cff;border-color:#2f8cff;color:#fff;animation:meBlink 1.3s ease-in-out infinite}
+@keyframes meBlink{0%,100%{background:#2f8cff;color:#fff;box-shadow:0 0 0 3px rgba(47,140,255,.55)}50%{background:rgba(255,255,255,.86);color:#2f8cff;box-shadow:0 0 0 1px rgba(47,140,255,.2)}}
+#north svg{width:34px;height:34px}
+#scale{position:absolute;left:8px;bottom:calc(84px + env(safe-area-inset-bottom));font-size:13px;font-weight:700;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px 8px 4px;opacity:.92;z-index:4}
+#scale i{display:block;height:6px;border:2px solid var(--text);border-top:0;margin-top:2px}
+#bottom{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#bottom .tile{flex:1;width:auto;min-height:56px;font-size:13px}
+#attr{position:absolute;right:6px;bottom:calc(66px + env(safe-area-inset-bottom));font-size:10px;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:6px;display:none;pointer-events:none;max-width:70%;text-align:right}
+#modeBar{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:8px;padding:10px 12px;z-index:6}
+.mbT{display:flex;flex-direction:column;gap:3px;font-size:13.5px;line-height:1.35;color:var(--muted)}
+.mbT > b{color:var(--text);font-size:16px}
+.mbH{display:flex;align-items:center;justify-content:space-between;gap:8px}.mbH > b{color:var(--text);font-size:16px}
+.hintBtn{flex:none;border:1.5px solid var(--line,rgba(255,255,255,.35));background:transparent;color:var(--text);border-radius:9px;padding:4px 9px;font-size:13px;font-weight:600;white-space:nowrap}
+.hintBtn .hOn{display:none}body.hintsOn .hintBtn .hOn{display:inline}body.hintsOn .hintBtn .hOff{display:none}
+.hint{display:none}body.hintsOn .hint{display:block}
+.mbC{display:flex;gap:14px;flex-wrap:wrap;font-family:"Roboto Mono",monospace;font-size:15px;color:var(--muted)}
+.mbC b{color:var(--text);font-size:19px}
+.mbB{display:flex;gap:8px}
+.mbB .btn{flex:1;min-height:44px;padding:8px 4px;font-size:15px}
+.divRow{display:flex;align-items:center;gap:6px}.divRow span{flex:1;font-size:13px;color:var(--muted);line-height:1.25}
+.divB{width:48px;height:42px;flex:none;border:1.5px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:21px;font-weight:800}
+.divB.on{background:#0a84ff;border-color:#0a84ff;color:#fff}
+#tapBar{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:none;align-items:center;gap:10px;padding:10px 12px;z-index:5}
+#tapBar span{flex:1;font-weight:600;font-size:15px;line-height:1.35}
+input[type=range]{padding:0;height:36px;background:none;border:0;accent-color:var(--accent)}
+.list2 .card{padding:10px 12px}
+#info{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:var(--shadow);padding:0 12px calc(10px + env(safe-area-inset-bottom));display:none;z-index:5;touch-action:none}
+#infoGrab{display:flex;flex-direction:column;align-items:center;padding:7px 0 5px}
+#infoNameBox{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.1}
+#infoNameBox small{font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#iStateRow{display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:6px;margin-top:6px}
+#iMain{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.iLH{display:flex;gap:6px;margin-left:auto}
+.chipB{border:1.5px solid var(--line);background:var(--panel2);border-radius:10px;padding:6px 9px;font-size:14px;font-weight:700;color:#30d158;white-space:nowrap}
+#iStateRow .chipB,#iStateRow #infoMoreBtn{padding:6px 4px;font-size:13.5px;min-height:36px;overflow:hidden;text-overflow:ellipsis}
+.chipB.lk{color:#ff453a;border-color:rgba(255,69,58,.6)}#iHide{color:var(--text)}
+#iDel.dis{opacity:.45}
+#iState{font-size:11.5px;font-weight:800}
+#iState.no{color:#c00000}
+body:not(.light) #iState.no{color:#ff5a4f}
+#iState.yes{color:var(--green)}
+#infoMoreBtn{border:1.5px solid var(--line);background:var(--panel2);border-radius:10px;padding:6px 12px;font-size:14px;font-weight:700;color:var(--text);flex:none}
+#infoGrab i{width:42px;height:5px;border-radius:3px;background:var(--line)}
+#infoMore{display:none}
+#info.big #infoMore{display:block}
+#infoDot{width:14px;height:14px;border-radius:50%;flex:none}
+#iFind,#iDone{min-height:40px;padding:5px 6px;font-size:15px;white-space:nowrap}
+#iFind{border:1.5px solid var(--accent)}
+#infoClose{width:38px;height:40px}
+#iNE{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;font-family:"Roboto Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#iNE div,#iZrow div{display:flex;align-items:baseline;gap:6px;background:var(--panel2);border-radius:10px;padding:6px 8px;min-width:0;overflow:hidden}
+#iNE span{white-space:nowrap}
+#iNE b,#iZrow b{font-family:Roboto,sans-serif;color:var(--muted);font-size:14px}
+#iNE span{font-size:17px;font-weight:700;letter-spacing:0;user-select:text;-webkit-user-select:text}
+#iZrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+#iZrow span{font-family:"Roboto Mono",monospace;font-size:17px;font-weight:700}
+#iZrow small{flex:1;color:var(--muted);font-size:11.5px;line-height:1.3}
+#info.on{display:block}
+#infoHead{display:flex;align-items:center;gap:6px}
+#infoName{font-size:21px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#infoState{font-size:14px;font-weight:700;padding:4px 10px;border-radius:20px}
+.coord{display:grid;grid-template-columns:78px 1fr;align-items:baseline;font-family:"Roboto Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;margin-top:2px}
+.coord b{font-size:22px;color:var(--muted);font-family:Roboto,sans-serif;line-height:1}
+.coord b small{display:block;font-size:10px;font-weight:600;margin-top:2px;white-space:nowrap}
+small.sub{display:block;font-size:11.5px;font-weight:500;color:var(--muted);opacity:.85;margin-top:1px}
+label.f > span{display:block}
+.coord span{font-size:34px;font-weight:700;letter-spacing:.5px;text-align:right;user-select:text;-webkit-user-select:text}
+#infoDist{color:var(--muted);font-size:15px;margin:4px 0 10px;min-height:18px}
+#infoBtns{display:grid;grid-template-columns:1fr 1fr 0.8fr 0.9fr;gap:6px;margin-top:6px}
+#infoBtns .btn{font-size:15px;padding:8px 4px}
+#toast{position:absolute;left:50%;top:calc(134px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;max-width:90%;text-align:center;display:none;z-index:50;box-shadow:var(--shadow);white-space:pre-line}
+/* Bảng trượt */
+.sheet{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:20}
+.sheet.on{display:flex}
+#libBox{display:flex;flex-direction:column;gap:6px}
+.libHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:14px}
+.libHead span{font-size:12px;color:var(--muted)}
+.libRow{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.libRow .lm{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:var(--text)}
+.libRow .ln{display:block;font-size:12.5px;font-weight:700;line-height:1.3;word-break:break-word;overflow-wrap:anywhere}
+.libRow .lt{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.libRow .lk{font-size:10px;font-weight:800;padding:0 5px;border-radius:5px;background:var(--panel2);color:var(--muted);margin-right:5px}
+.libRow .lb{flex:none;width:30px;height:30px;border-radius:8px;font-size:13px!important;border:1px solid var(--line);background:none;color:var(--text);font-size:15px}
+.libRow .lb.del{color:var(--red)}
+.libRow .lth{flex:none;width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--panel2)}
+.optBox{border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.optBox summary{padding:10px 12px;font-size:14px;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
+.optBox summary::-webkit-details-marker{display:none}
+.optBox summary::before{content:'›';display:inline-block;transition:transform .15s;font-size:18px;color:var(--muted)}
+.optBox[open] summary::before{transform:rotate(90deg)}
+.optBox summary span{font-weight:500;color:var(--muted);font-size:12.5px}
+.optBox .optIn{display:flex;flex-direction:column;gap:12px;padding:0 12px 12px}
+.tsL{padding:9px 11px;border-radius:10px;background:var(--panel2);font-size:14px;font-weight:600;line-height:1.35}
+.tsL.ok{color:#30d158}.tsL.bad{color:var(--red)}.tsL.warn{color:var(--accent)}
+.tsL small{color:var(--muted);font-weight:500}
+.tsFn{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--accent);border-radius:12px;background:var(--panel)}
+.tsFn small{color:var(--muted);font-size:12px;white-space:nowrap}
+.tsFn b{flex:1;font:800 24px "Roboto Mono",monospace;letter-spacing:1px}
+.tsPre{margin:0;padding:8px 10px;border-radius:10px;background:var(--panel2);font:12.5px "Roboto Mono",monospace;white-space:pre;overflow-x:auto}
+.tsBarO{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}.tsBarO i{display:block;height:100%;background:var(--accent)}
+.tsHH{display:flex;align-items:center;justify-content:space-between;margin:4px 0 -4px}.tsHH h3{margin:0;font-size:13px;color:var(--muted)}
+.tsHist{display:flex;flex-direction:column;gap:4px;font-size:13px}.tsHist div{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border-radius:9px;background:var(--panel)}.tsHist p{flex:1;margin:0}.tsHist .ib{width:34px;height:34px;font-size:15px}
+.tsHist span{display:block;color:var(--muted);font-size:11.5px}
+.lpAdd{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px dashed var(--accent);border-radius:12px;background:none;color:var(--text);font-size:14px;font-weight:700;text-align:left}
+.lpAdd b{width:30px;height:30px;border-radius:9px;background:var(--accent);color:#111;display:flex;align-items:center;justify-content:center;font-size:20px}
+#objBar{position:absolute;display:none;align-items:center;gap:4px;padding:4px;z-index:9;border-radius:12px;max-width:calc(100vw - 12px);flex-wrap:wrap}
+#objBar.on{display:flex}
+#objBar .obN{font-size:11.5px;font-weight:700;color:var(--muted);padding:0 4px 0 6px;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#objBar button{font-size:12.5px;font-weight:700;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+#objBar .obDel{color:var(--red);font-size:13px}
+#wifi{z-index:19}
+.wfBig{font:800 26px "Roboto Mono",monospace;text-align:center;padding:12px 8px;margin:6px 0 10px;border:2px solid var(--line);border-radius:14px;background:var(--panel);word-break:break-all;user-select:all}
+.wfCode{font-size:44px;letter-spacing:14px;color:#0a84ff}
+#wfChg{color:#ff9f0a;font-weight:700}
+.wfRow{display:flex;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.wfRow .n{flex:1;word-break:break-all;font-weight:700}.wfRow .s{font-size:13.5px;font-weight:700;color:var(--muted)}
+.wfRow .s.ok{color:#30d158}.wfRow .s.err{color:#ff453a}
+.form{padding:14px;display:flex;flex-direction:column;gap:14px;padding-bottom:30px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600}
+.note{font-size:14px;color:var(--muted);line-height:1.5}
+.warn{background:rgba(255,176,32,.15);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5}
+.err{background:rgba(255,69,58,.12);border:1px solid var(--red);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5}
+.prev{overflow:auto;border:1px solid var(--line);border-radius:12px}
+.prev table{border-collapse:collapse;font-size:13px;font-family:"Roboto Mono",monospace;width:max-content;min-width:100%}
+.prev th,.prev td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+.prev th{background:var(--panel);font-family:Roboto,sans-serif;font-size:12px;color:var(--muted)}
+.prev th.m{color:var(--accent)}
+.prev tr.skip td{opacity:.4}
+.seg{display:flex;background:var(--panel2);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;padding:10px 6px;border-radius:10px;font-weight:600;color:var(--muted);font-size:15px}
+.seg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.foot{display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+.foot .btn{flex:1}
+.opt{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.opt input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.bigopt{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-align:left;color:var(--text);font-size:17px;font-weight:700}
+.bigopt:active{background:var(--panel2)}
+.bigopt > b{width:48px;height:48px;flex:none;border-radius:12px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--accent)}
+.bigopt small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:3px}
+#ocrPages{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#ocrPages:empty{display:none}
+.pg{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);aspect-ratio:3/4;padding:0}
+.pg img{width:100%;height:100%;object-fit:cover;display:block}
+.pg i{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);color:#fff;font-style:normal;font-size:12.5px;font-weight:600;padding:5px 6px;text-align:left;line-height:1.3}
+.pg i.e{background:rgba(200,40,30,.9)}
+.rv{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--panel);margin-bottom:10px}
+.rv.red{border-color:var(--red);background:rgba(255,69,58,.10)}
+.rv.off{opacity:.45}
+.rv.hd{border-style:dashed}
+.rvc{display:flex;gap:4px;overflow-x:auto}
+.rvc input{font-family:"Roboto Mono",monospace;font-size:13px;padding:6px 4px;border-radius:8px;min-width:0;flex:none;text-align:left}
+.rvc input.y{background:rgba(255,200,0,.35);border-color:#e0a800}
+.rv img{display:block;width:100%;margin-top:6px;border-radius:6px;background:#fff}
+.rvf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px;color:var(--muted)}
+.rvf label{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--text);font-size:14px}
+.rvf input{width:20px;height:20px;accent-color:var(--accent)}
+#iCropBox{display:none;margin:2px 0 8px}
+#iCropBox small{display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+#iCrop{display:block;width:100%;border-radius:6px;background:#fff}
+#findBar{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:8px;padding:10px 12px;z-index:6}
+#findBar.on{display:flex}
+#findBar.ok{border:2px solid var(--green)}
+.fdRow{display:flex;align-items:center;gap:8px}
+.fdRow .btn{min-height:42px;padding:6px 10px;font-size:14.5px;flex:none}
+#fdName{font-size:13px;color:var(--muted);font-weight:700}
+#fdDist{font-size:28px;font-weight:800;line-height:1.15}
+#findBar.ok #fdDist{color:var(--green)}
+#fdSub{font-size:13px;color:var(--muted)}
+#fdDist.me{font:800 24px "Roboto Mono",monospace}
+#fdDist.me+#fdSub{font:800 24px "Roboto Mono",monospace;color:var(--text);line-height:1.15}
+#fdMsg:empty{display:none}
+#fdMsg .warn,#fdMsg .err,#fdMsg .note{padding:8px 10px;font-size:13.5px}
+#gpsChip{position:absolute;left:50%;transform:translateX(-50%);top:calc(130px + env(safe-area-inset-top));display:none;background:rgba(0,0,0,.6);color:#fff;font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:10px;pointer-events:none;z-index:4}
+#gpsChip.on{display:block}
+#bgPanel{position:absolute;left:6px;top:calc(130px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:4}
+#bgTog{width:34px;height:30px;border-radius:10px;border:1.5px solid rgba(0,0,0,.4);background:rgba(255,255,255,.85);color:#111;font-size:22px;font-weight:900;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#bgBox{display:flex;gap:5px}
+#bgPanel.hid{left:0}
+#bgPanel.hid #bgBox{display:none}
+#bgPanel.hid #bgTog{border-radius:0 10px 10px 0;border-left:0;height:56px;width:26px}
+.vs{display:flex;flex-direction:column;align-items:center;gap:2px;width:44px;padding:5px 3px;border-radius:12px;border:1.5px solid rgba(0,0,0,.38);background:rgba(255,255,255,.86);color:#111;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.vs small{font-size:9.5px;font-weight:800;line-height:1.1;text-align:center}
+.vs .vsI svg{width:18px;height:18px}
+.vs.off .vsT{opacity:.4}
+.vs.na{opacity:.55}
+.vsT{position:relative;width:24px;height:96px;border-radius:12px;background:rgba(0,0,0,.18);overflow:hidden;touch-action:none}
+.vsF{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffb020,#ff8c1a)}
+.vsV{position:absolute;left:0;right:0;top:3px;text-align:center;font-size:9.5px;font-weight:800;color:#111;text-shadow:0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.vsAl{white-space:nowrap;margin-top:1px;font-size:9.5px;font-weight:800;padding:3px 1px;border-radius:7px;border:1.3px solid rgba(0,0,0,.45);background:#fff;color:#111;width:100%}
+.vs.na .vsAl{opacity:.4}
+body.land .vsAl{display:none}
+body.land .vsAl.vsSet{display:block}
+.vsC input{width:20px;height:20px;margin:1px 0 0;accent-color:#ff8c1a}
+.set h3{margin:6px 0 -4px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+/* Danh sách điểm */
+#lsBar{padding:10px 12px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
+.pr{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pr:active{background:var(--panel)}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.pr .nm{font-weight:700;font-size:17px;min-width:56px;overflow:hidden;text-overflow:ellipsis}
+.pr .acts{display:flex;gap:2px;flex:none}
+.pr .ia{width:38px;height:38px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0}
+.pr .ia.dis{opacity:.35}
+.pr.hid .nm,.pr.hid .cc,.pr.hid .dot{opacity:.45}
+.pr .ck,#lsAll .ck{width:26px;height:26px;border:2px solid var(--muted);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;flex:none}
+.pr.pk{background:rgba(10,132,255,.14)}.pr.pk .ck,#lsAll .ck:not(:empty){background:#0a84ff;border-color:#0a84ff}
+#lsAll{align-items:center;gap:10px;padding:8px 2px 0;font-size:15px}#lsAll b{margin-left:auto;color:var(--accent)}
+#lsPick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+#lsPick .btn{min-height:42px;padding:6px 4px;font-size:14px}#lsPick .btn:disabled{opacity:.4}
+#topChips{position:absolute;left:66px;right:66px;top:calc(126px + env(safe-area-inset-top));z-index:5;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+#topChips button{pointer-events:auto;max-width:100%}
+#placeChip{border:1.5px solid rgba(255,214,10,.7);background:rgba(20,24,30,.86);color:#ffd60a;border-radius:14px;padding:5px 11px;font-size:13.5px;font-weight:700;line-height:1.3;text-align:center}
+body.light #placeChip{background:rgba(255,255,255,.94);color:#7a5c00}
+.vsN{font-weight:800}.vsN.on{background:#ffd60a !important;color:#111 !important;border-color:#b89a00 !important}
+#hidChip{border:1.5px solid var(--line);background:rgba(20,24,30,.86);color:#fff;border-radius:16px;padding:5px 12px;font-size:13.5px;font-weight:700}
+body.light #hidChip{background:rgba(255,255,255,.92);color:#000}
+.pr .cc{flex:1;font-family:"Roboto Mono",monospace;font-size:13px;color:var(--muted);text-align:right;line-height:1.45}
+/* Hộp thoại */
+#dlg{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+#dlg.on{display:flex}
+#dlgBox{background:var(--panel);border-radius:18px;padding:18px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
+#dlgBox h2{margin:0;font-size:19px}
+#dlgMsg{color:var(--muted);line-height:1.5;white-space:pre-line}
+#dlgBtns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#dlgBtns .btn{min-width:96px}
+#busy{position:absolute;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:70;color:#fff;font-weight:700;font-size:18px}
+#busy.on{display:flex}
+
+/* ---------- Máy tính bảng và điện thoại gập khi mở (màn hẹp nhất từ 600dp) ---------- */
+body.tab #mapTop{right:auto;width:min(600px,calc(100% - 100px))}
+body.tab #fileBar{right:auto;width:min(584px,calc(100% - 116px))}
+body.tab #side{top:calc(8px + env(safe-area-inset-top))}
+body.tab #bottom{right:auto;width:min(640px,calc(100% - 110px - var(--pw,0px)))}
+body.tab #tapBar,body.tab #modeBar,body.tab #findBar{right:auto;width:min(600px,calc(100% - 110px - var(--pw,0px)))}
+body.tab #snack{right:auto;width:min(520px,calc(100% - 110px - var(--pw,0px)))}
+body.tab #info{left:12px;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));width:min(500px,calc(100% - 110px - var(--pw,0px)));border:1px solid var(--line);border-radius:18px;padding-bottom:10px}
+body.tab .sheet{left:auto;width:min(470px,46vw);border-left:1px solid var(--line);box-shadow:-6px 0 24px rgba(0,0,0,.35)}
+body.tab #imp,body.tab #ocr,body.tab #rev,body.tab #inp{width:min(860px,74vw)}
+body.tab.sheetOn #side{right:calc(var(--pw,0px) + 6px)}
+body.tab #projList{max-width:820px;width:100%;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+body.tab #dlgBox{max-width:480px}
+body.tab .vsT{height:130px}
+/* Điện thoại cầm ngang */
+body.land #mapTop{right:auto;width:min(520px,calc(100% - 96px))}
+body.land #fileBar{right:auto;width:min(504px,calc(100% - 112px))}
+body.land #side{top:calc(6px + env(safe-area-inset-top));gap:4px}
+body.land #sideBox{gap:4px;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:150px}
+body.land .tile{width:66px;min-height:48px;padding:3px 2px;font-size:10.5px}
+body.land .tile svg{width:20px;height:20px}
+body.land #north svg{width:24px;height:24px}
+body.land .vsT{height:56px}
+body.land .vs small{display:none}
+body.land #info{left:auto;right:0;width:min(440px,60%);border-radius:18px 0 0 0}
+body.land #scale{left:128px;bottom:calc(72px + env(safe-area-inset-bottom)) !important}
+body.land #bgPanel.hid~#scale,body.land #scale.nobg{left:8px}
+
+/* ---------- Bộ lệnh vẽ ---------- */
+#cadBar{position:absolute;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:6px;padding:8px 10px;z-index:7;max-height:58vh}
+#cadBar.on{display:flex}
+body.cadOn #bottom,body.cadOn #info,body.cadOn #modeBar,body.cadOn #tapBar{display:none !important}
+.cbTop{display:flex;align-items:flex-start;gap:6px}
+#cadPrompt{flex:1;font-size:14px;line-height:1.35}
+#cadMin{width:34px;height:30px;font-size:16px}
+#cadRes{display:none;font-size:13.5px;font-weight:700;color:var(--accent);line-height:1.35}
+.cbIn{display:flex;gap:6px}
+#cadIn{flex:1;min-width:0;font-size:17px;font-family:"Roboto Mono",monospace;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--text)}
+.cbIn .btn{min-height:42px;padding:6px 14px}
+#cadOpts{display:flex;gap:6px;flex-wrap:wrap}
+#cadLd{display:flex;flex-direction:column;gap:2px;font-size:13.5px;line-height:1.25}
+#cadLd label{display:flex;align-items:center;gap:8px;padding:3px 2px}
+#cadLd input{width:18px;height:18px;margin:0;flex:none;accent-color:#ffb020}
+#cadLd b{font-weight:800}
+.cbRow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;padding:7px 11px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel2);font-size:13.5px;font-weight:700;white-space:nowrap;color:var(--text)}
+.chip i{font-style:normal;opacity:.55;font-size:11.5px}
+.chip.pri{background:var(--accent);color:var(--accentText);border-color:transparent}
+.chip.tg.on{border-color:#30d158;color:#30d158}
+.chip.danger{color:var(--red)}
+.chip[disabled]{opacity:.4}
+#cadTools{display:flex;gap:10px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.ctG{display:flex;gap:4px;align-items:stretch;flex:none}
+.ctG i{writing-mode:vertical-rl;transform:rotate(180deg);font-style:normal;font-size:10.5px;font-weight:800;color:var(--muted);text-align:center}
+.ctB{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;padding:5px 4px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel2);color:var(--text)}
+.ctB b{font-size:14px;font-family:"Roboto Mono",monospace}
+.ctB span{font-size:10.5px;font-weight:600;white-space:nowrap}
+.ctB.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+#cadBar.mini #cadTools,#cadBar.mini .cbRow,#cadBar.mini #cadRes{display:none}
+#cadLive{position:absolute;display:none;pointer-events:none;background:rgba(0,0,0,.78);color:#fff;font:700 13px "Roboto Mono",monospace;padding:3px 8px;border-radius:8px;z-index:8;white-space:nowrap}
+.layRow{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.layRow.cur{border-color:var(--accent)}
+.laySw{width:30px;height:30px;border-radius:8px;border:2px solid var(--line);flex:none}
+.layN{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.layN span{font-size:12px;color:var(--muted)}
+.layOn{display:flex;align-items:center;gap:4px;font-size:13px}
+.layRow .btn{min-height:36px;padding:4px 10px;font-size:13px}
+table.cadT{width:100%;border-collapse:collapse;font-size:14px}
+table.cadT th,table.cadT td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right;font-family:"Roboto Mono",monospace}
+table.cadT th:nth-child(2),table.cadT td:nth-child(2){text-align:left;font-family:inherit}
+table.cadT th{font-size:12px;color:var(--muted);font-family:inherit}
+body.tab #cadBar{right:auto;width:min(680px,calc(100% - 110px - var(--pw,0px)))}
+body.land #cadBar{max-height:70vh;width:min(560px,62%);right:auto}
+</style>
+</head>
+<body>
+
+<!-- Trang danh sách công trình -->
+<section id="home" class="screen on">
+  <div class="top"><h1>📍 Phun điểm</h1><button class="ib" id="homeSet" title="Cài đặt"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke-linecap="round"/></svg></button></div>
+  <div class="scroll"><div id="projList"></div></div>
+  <button class="btn pri fab" id="newProj">＋ Công trình mới</button>
+  <div id="homeFoot"><div id="hfInfo"><b id="hfVer"></b><span id="hfMsg"></span></div><button class="btn" id="hfUpd"><span class="hfIc">⟳</span> Cập nhật</button></div>
+</section>
+
+<!-- Bản đồ -->
+<section id="map" class="screen">
+  <canvas id="cv"></canvas>
+  <div id="mapTop">
+    <button class="ib glass" id="mapBack">←</button>
+    <div id="mapTitle" class="glass"><b id="mapName"></b><span id="mapCount"></span><em id="sysBadge"></em></div>
+  </div>
+  <div id="topChips"><button id="placeChip" style="display:none"></button><button id="hidChip" style="display:none"></button></div>
+  <div id="fileBar" class="glass"><button id="fbMain"><span id="fbName"></span><span id="fbInfo"></span></button><button class="ib" id="fbLock"></button></div>
+  <div id="side">
+    <button id="sideTog" title="Thu gọn các nút">›</button>
+    <div id="sideBox">
+      <button class="tile" id="north" title="Hướng Bắc"><svg viewBox="0 0 36 36"><g id="northG"><path d="M18 9 L24 22 L18 19 L12 22 Z" fill="var(--red)"/><path d="M18 33 L12 22 L18 19 L24 22 Z" fill="#7a828e"/><text x="18" y="8" text-anchor="middle" font-size="9.5" font-weight="900" fill="var(--red)">N</text></g></svg><span id="northL">Hướng</span></button>
+      <button class="tile" id="btnSys"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V4M6 4l-2.5 3M6 4l2.5 3M6 20h14M20 20l-3-2.5M20 20l-3 2.5"/><circle cx="6" cy="20" r="1.6" fill="currentColor"/></svg><span>Hệ tọa độ</span></button>
+      <button class="tile" id="btnAxes" style="display:none"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M3 12h18"/><path d="M12 3l-2.2 2.6M12 3l2.2 2.6M21 12l-2.6-2.2M21 12l-2.6 2.2" /><path d="M7 11v2M17 11v2M11 7h2M11 17h2" stroke-width="1.6"/></svg><span>Trục</span></button>
+      <button class="tile" id="btnFit"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Xem hết</span></button>
+      <button class="tile" id="btnMe"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4" fill="currentColor"/></svg><span>Vị trí của tôi</span></button>
+      <button class="tile" id="btnList"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg><span>Danh sách điểm</span></button>
+      <button class="tile" id="btnSet"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10.3 2.8h3.4l.5 2.6 1.6.9 2.5-.9 1.7 2.9-2 1.8v1.8l2 1.8-1.7 2.9-2.5-.9-1.6.9-.5 2.6h-3.4l-.5-2.6-1.6-.9-2.5.9-1.7-2.9 2-1.8v-1.8l-2-1.8 1.7-2.9 2.5.9 1.6-.9z"/><circle cx="12" cy="12" r="3"/></svg><span>Cài đặt</span></button>
+    </div>
+  </div>
+  <div id="scale"><span id="scaleTxt"></span><i id="scaleBar"></i></div>
+  <div id="attr">Ảnh: Esri, Maxar, Earthstar Geographics, cộng đồng GIS · Powered by Esri</div>
+  <div id="modeBar" class="glass"></div>
+  <div id="gpsChip"></div>
+  <div id="bgPanel">
+    <button id="bgTog" title="Thu gọn">‹</button>
+    <div id="bgBox">
+      <div class="vs" data-k="sat">
+        <span class="vsI"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg></span>
+        <small>Bản đồ</small>
+        <div class="vsT"><div class="vsF"></div><b class="vsV"></b></div>
+        <label class="vsC"><input type="checkbox"></label>
+        <button class="vsAl vsN" id="vsLbl" title="Bật tắt tên địa danh trên ảnh vệ tinh">Aa Tên</button>
+        <button class="vsAl vsSet" id="vsBg" title="Chọn tỉnh, nguồn ảnh, lưu ảnh khu này">⚙ Nền</button>
+      </div>
+      <div class="vs" data-k="dxf">
+        <span class="vsI"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 20V4h16v16z"/><path d="M4 12h8v8M12 4v8h8"/></svg></span>
+        <small>Nền DXF</small>
+        <div class="vsT"><div class="vsF"></div><b class="vsV"></b></div>
+        <label class="vsC"><input type="checkbox"></label>
+        <button class="vsAl" id="vsAlign" title="Khớp nền bằng 2 điểm">⇄ Khớp</button>
+      </div>
+    </div>
+  </div>
+  <div id="findBar" class="glass">
+    <div class="fdRow"><div style="flex:1;min-width:0"><div id="fdName"></div><div id="fdDist"></div><div id="fdSub"></div></div><button class="btn" id="fdFollow">⊙ Theo vị trí</button><button class="btn danger" id="fdStop">Dừng tìm</button></div>
+    <div class="row2" id="fdTakeRow" style="display:none"><button class="btn pri" id="fdTake">📍 Lấy tọa độ</button></div>
+    <div id="fdProvBox" style="display:none">
+      <label class="f">Tỉnh nơi công trình (để biết kinh tuyến trục VN-2000)<select id="fdProv"></select></label>
+      <label class="f" id="fdLonL" style="display:none">Kinh tuyến trục (ví dụ 105.75 hoặc 105°45')<input id="fdLon" inputmode="decimal"></label>
+    </div>
+    <div id="fdMsg"></div>
+  </div>
+  <div id="tapBar" class="glass"><span id="tapTxt"></span><button class="btn pri" id="tapDone">Xong</button></div>
+  <div id="bottom">
+    <button class="tile" id="btnImport"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Nhập điểm</span></button>
+    <button class="tile" id="btnJoin"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 18L11 7l8 9"/><circle cx="5" cy="18" r="2.2" fill="currentColor"/><circle cx="11" cy="7" r="2.2" fill="currentColor"/><circle cx="19" cy="16" r="2.2" fill="currentColor"/></svg><span>Nối điểm</span></button>
+    <button class="tile" id="btnCircle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg><span>Đường tròn</span></button>
+    <button class="tile" id="btnDraw"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span>Vẽ</span></button>
+    <button class="tile" id="btnPick"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span>Lấy tọa độ</span></button>
+  </div>
+  <div id="cadLive"></div>
+  <div id="cadBar" class="glass">
+    <div class="cbTop"><div id="cadPrompt"></div><button class="ib" id="cadMin" title="Thu gọn">▾</button></div>
+    <div id="cadRes"></div>
+    <div class="cbIn"><input id="cadIn" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn pri" id="cadGo">✓</button><button class="btn" id="cadEsc">Hủy</button></div>
+    <div id="cadLd" style="display:none">
+      <label><input type="checkbox" id="ldAny"><span><b>Điểm bất kỳ:</b> lấy đúng tâm chữ thập</span></label>
+      <label><input type="checkbox" id="ldSnap"><span><b>Chỉ bắt điểm:</b> góc, giao điểm, tâm</span></label>
+    </div>
+    <div id="cadOpts"></div>
+    <div class="cbRow">
+      <button class="chip" id="cadUndo">↶ Hoàn tác</button><button class="chip" id="cadRedo">↷ Làm lại</button>
+      <button class="chip tg" id="cadOrtho">ORTHO</button><button class="chip tg" id="cadSnapB">Bắt điểm</button>
+      <button class="chip" id="cadLayB">Lớp</button><button class="chip" id="cadZoom">Xem hết</button><button class="chip danger" id="cadExit">Thoát vẽ</button>
+    </div>
+    <div id="cadTools"></div>
+  </div>
+  <div id="info">
+    <div id="infoGrab"><i></i></div>
+    <div id="infoHead"><span id="infoDot"></span><div id="infoNameBox"><small>Tên điểm · <span id="iState"></span></small><div id="infoName"></div></div><button class="ib" id="infoClose">✕</button></div>
+    <div id="iNE"><div><b>N</b><span id="iN"></span></div><div><b>E</b><span id="iE"></span></div></div>
+    <div id="iMain"><button class="btn" id="iFind">🧭 Tìm điểm</button><button class="btn ok" id="iDone">✓ Đã bố trí</button></div>
+    <div id="iStateRow"><button id="iSend" class="chipB" title="Gửi điểm vào máy toàn đạc"><svg width="13" height="15" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M2 5l9 8-4.5 4V1L11 5 2 13"/></svg> Gửi</button><button id="iLock" class="chipB"></button><button id="iHide" class="chipB">👁 Ẩn</button><button id="infoMoreBtn"></button></div>
+    <div id="infoMore">
+      <div id="iZrow"><div><b>Z</b><span id="iZ"></span></div><small>N là Bắc (Y trong AutoCAD) · E là Đông (X trong AutoCAD)</small></div>
+      <div id="iOrig"></div>
+      <div id="iCropBox"><small>Dòng này trong ảnh chụp:</small><img id="iCrop" alt=""></div>
+      <div id="infoDist"></div>
+      <div id="infoBtns">
+        <button class="btn" id="iPrev">◀ Trước</button>
+        <button class="btn" id="iNext">Sau ▶</button>
+        <button class="btn danger" id="iDel">Xóa</button>
+        <button class="btn" id="infoMenu">⋮ Khác</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Nạp điểm -->
+<section id="imp" class="sheet">
+  <div class="top"><button class="ib" data-close="imp">✕</button><h1>Nạp điểm</h1></div>
+  <div class="scroll"><div class="form" id="impForm">
+    <div class="note" id="impFile"></div>
+    <label class="f" id="impSheetL">Trang tính<select id="impSheet"></select></label>
+    <label class="f" id="impSepL">Dấu tách cột<select id="impSep">
+      <option value="auto">Tự nhận</option><option value=",">Dấu phẩy ,</option><option value=";">Chấm phẩy ;</option><option value="&#9;">Tab</option><option value=" ">Khoảng trắng</option>
+    </select></label>
+    <div class="row2">
+      <label class="f">Dòng tiêu đề<select id="impHead"></select></label>
+      <label class="f">Số liệu từ dòng<select id="impStart"></select></label>
+    </div>
+    <div class="row2">
+      <label class="f">Tên điểm<select id="cName"></select></label>
+      <label class="f">Cao độ Z<select id="cZ"></select></label>
+      <label class="f"><span>N (Bắc) <small class="sub">= Y trong AutoCAD</small></span><select id="cN"></select></label>
+      <label class="f"><span>E (Đông) <small class="sub">= X trong AutoCAD</small></span><select id="cE"></select></label>
+    </div>
+    <div id="impMsg"></div>
+    <div class="prev" id="impPrev"></div>
+    <div id="impModeBox">
+      <div class="seg" id="impMode"><button data-v="new" class="on">File mới</button><button data-v="replace">Thay file đang mở</button><button data-v="add">Thêm vào file đang mở</button></div>
+      <div class="note" style="margin-top:6px" id="impModeNote"></div>
+    </div>
+  </div></div>
+  <div class="foot"><button class="btn" data-close="imp">Hủy</button><button class="btn pri" id="impGo">Nạp</button></div>
+</section>
+
+<!-- Danh sách điểm -->
+<section id="ls" class="sheet">
+  <div class="top"><button class="ib" data-close="ls">←</button><h1 id="lsTitle">Danh sách điểm</h1><button class="ib" id="lsMenu">⋮</button></div>
+  <div id="lsBar">
+    <input id="lsQ" placeholder="Tìm tên điểm..." autocomplete="off">
+    <div class="seg" id="lsF"><button data-v="all" class="on">Tất cả</button><button data-v="todo">Chưa làm</button><button data-v="done">Đã xong</button><button data-v="hid">Đang ẩn</button></div>
+    <div id="lsAll" style="display:none"></div>
+  </div>
+  <div class="scroll" id="lsBody"></div>
+  <div id="lsPick" style="display:none">
+    <button class="btn danger" data-b="del">🗑 Xóa</button><button class="btn" data-b="h">Ẩn</button><button class="btn" data-b="show">Hiện</button>
+    <button class="btn" data-b="lk">🔒 Khóa</button><button class="btn" data-b="ul">🔓 Mở khóa</button><button class="btn" data-b="exp">Xuất điểm đã chọn</button>
+    <button class="btn" data-b="send" style="grid-column:1/-1">📤 Gửi vào máy toàn đạc (Bluetooth, cáp, USB)</button>
+    <button class="btn pri" data-b="done" style="grid-column:1/-1">Xong, thôi chọn</button>
+  </div>
+</section>
+
+<!-- Hệ tọa độ -->
+<section id="sys" class="sheet">
+  <div class="top"><button class="ib" data-close="sys">✕</button><h1>Hệ tọa độ</h1></div>
+  <div class="scroll"><div class="form">
+    <div class="seg" id="sysMode"><button data-v="orig" class="on">Hệ gốc (trong file)</button><button data-v="local">Hệ giả định</button></div>
+    <div id="sysLocal" style="display:none;flex-direction:column;gap:14px">
+      <label class="f">Điểm gốc<select id="sysO"></select></label>
+      <div class="note" style="margin-top:-6px">Tọa độ mới của điểm gốc (để 0 hoặc gõ số khác, ví dụ 1000 cho khỏi số âm):</div>
+      <div class="row2" style="grid-template-columns:1fr 1fr 1fr">
+        <label class="f"><span>N (Bắc)<small class="sub">= Y AutoCAD</small></span><input id="sysN0" inputmode="decimal"></label>
+        <label class="f"><span>E (Đông)<small class="sub">= X AutoCAD</small></span><input id="sysE0" inputmode="decimal"></label>
+        <label class="f"><span>Z (cao độ)<small class="sub">&nbsp;</small></span><input id="sysZ0" inputmode="decimal"></label>
+      </div>
+      <label class="f">Điểm định hướng (nằm trên trục N, hướng Bắc)<select id="sysD"></select></label>
+    </div>
+    <div id="sysMsg" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="note">Tọa độ gốc trong file luôn được giữ lại, bạn đổi qua lại lúc nào cũng được. Khoảng cách và góc giữa các điểm không đổi.</div>
+  </div></div>
+  <div class="foot"><button class="btn" data-close="sys">Hủy</button><button class="btn pri" id="sysGo">Áp dụng</button></div>
+</section>
+
+<!-- Nền bản đồ -->
+<section id="bg" class="sheet">
+  <div class="top"><button class="ib" data-close="bg">←</button><h1>Nền bản đồ</h1></div>
+  <div class="scroll"><div class="form set">
+    <h3>Ảnh vệ tinh Esri</h3>
+    <label class="opt"><input type="checkbox" id="satOn"><span>Hiện ảnh vệ tinh dưới các điểm</span></label>
+    <label class="f">Tỉnh (kinh tuyến trục VN-2000 của file điểm)<select id="satProv"></select></label>
+    <label class="f" id="satLonL">Kinh tuyến trục (độ, ví dụ 105.5 hoặc 105 30)<input id="satLon" inputmode="decimal"></label>
+    <label class="f">Độ rõ của ảnh: <span id="satOpV"></span><input type="range" id="satOp" min="20" max="100" step="5"></label>
+    <h3>Tên địa danh trên ảnh vệ tinh</h3>
+    <label class="opt"><input type="checkbox" id="satLbl"><span>Hiện tên tỉnh, huyện, xã, làng trên ảnh vệ tinh</span></label>
+    <label class="opt"><input type="checkbox" id="satRoad"><span>Kèm đường và tên đường</span></label>
+    <div class="note">Bật tắt nhanh bằng nút "Aa Tên" dưới thanh Bản đồ bên trái. Nguồn nhãn: Esri, HERE, Garmin, © OpenStreetMap. Tên có nơi còn theo địa giới cũ.</div>
+    <h3>Xã, huyện, tỉnh của công trình</h3>
+    <label class="opt"><input type="checkbox" id="satPl"><span>Hiện dòng tên xã, huyện, tỉnh và khoanh ranh xã, phường chứa các điểm</span></label>
+    <div class="note" id="satPlInfo"></div>
+    <button class="btn" id="satPlRe">↻ Tra lại địa danh</button>
+    <div class="note">App chỉ gửi tọa độ khu vực các điểm để tra tên, tra một lần rồi lưu theo công trình, xem lại được khi mất sóng. Dữ liệu © những người đóng góp OpenStreetMap, tra qua Nominatim.</div>
+    <button class="btn" id="satSave">⤓ Lưu ảnh khu này để dùng khi mất sóng</button>
+    <div class="note" id="satMsg"></div>
+    <div class="note">Ảnh vệ tinh chỉ để nhìn cho dễ hình dung, có thể lệch vài mét so với tọa độ thật. Cần có mạng lúc xem lần đầu; vùng đã xem hoặc đã lưu thì xem lại được khi mất sóng.<br>Nguồn ảnh: Esri, Maxar, Earthstar Geographics và cộng đồng GIS.</div>
+    <h3>Bản vẽ nền DXF</h3>
+    <div class="note" id="dxfInfo"></div>
+    <div class="row2"><button class="btn" id="dxfLoad">Nạp bản vẽ DXF</button><button class="btn danger" id="dxfDel">Xóa bản vẽ</button></div>
+    <button class="btn pri" id="dxfAlign">⇄ Khớp nền bằng 2 điểm (như lệnh AL)</button>
+    <button class="btn" id="dxfUnalign">↶ Trả nền về vị trí trước khi khớp</button>
+    <div class="note">Dùng khi bản vẽ vẽ theo hệ tọa độ khác với file điểm: chọn 2 điểm trên bản vẽ và 2 điểm tương ứng trong app, app dời và xoay bản vẽ cho khớp, không co giãn.</div>
+  </div></div>
+</section>
+
+<section id="cadLay" class="sheet">
+  <div class="top"><button class="ib" data-close="cadLay">←</button><h1>Lớp hình vẽ</h1></div>
+  <div class="scroll"><div class="form" id="cadLayBody"></div></div>
+</section>
+<section id="cadOs" class="sheet">
+  <div class="top"><button class="ib" data-close="cadOs">←</button><h1>Bắt điểm</h1></div>
+  <div class="scroll"><div class="form set" id="cadOsBody"></div></div>
+</section>
+<section id="cadTbl" class="sheet">
+  <div class="top"><button class="ib" data-close="cadTbl">←</button><h1>Bảng kiểm tra điểm</h1><button class="btn" id="cadTblCsv">Xuất file</button></div>
+  <label class="opt" id="cadTblBatchL" style="margin:8px 12px 0"><input type="checkbox" id="cadTblBatch"><span>Chỉ các điểm vừa lấy từ hình vẽ</span></label>
+  <div class="scroll"><div class="form" id="cadTblBody"></div></div>
+</section>
+
+<!-- Thêm / sửa điểm -->
+<section id="pt" class="sheet">
+  <div class="top"><button class="ib" data-close="pt">✕</button><h1 id="ptTitle">Thêm điểm</h1></div>
+  <div class="scroll"><div class="form">
+    <div class="note" id="ptSys"></div>
+    <label class="f">Tên điểm<input id="ptName" autocomplete="off"></label>
+    <label class="f"><span>N (Bắc) <small class="sub">= Y trong AutoCAD</small></span><input id="ptN" inputmode="decimal" enterkeyhint="next" autocomplete="off"></label>
+    <label class="f"><span>E (Đông) <small class="sub">= X trong AutoCAD</small></span><input id="ptE" inputmode="decimal" enterkeyhint="next" autocomplete="off"></label>
+    <label class="f">Z (cao độ, để trống nếu không có)<input id="ptZ" inputmode="decimal" enterkeyhint="next" autocomplete="off"></label>
+    <div class="note">Ở ô Z bấm Tiếp trên bàn phím là lưu và nhập tiếp điểm sau.</div>
+    <div id="ptMsg"></div>
+  </div></div>
+  <div class="foot"><button class="btn" data-close="pt" style="flex:.7">Hủy</button><button class="btn" id="ptMore" style="flex:1.2">Lưu, nhập tiếp</button><button class="btn pri" id="ptGo" style="flex:1.2">Lưu, kết thúc</button></div>
+</section>
+
+<!-- Đường tròn -->
+<section id="cir" class="sheet">
+  <div class="top"><button class="ib" data-close="cir">←</button><h1>Đường tròn</h1></div>
+  <div class="scroll"><div class="form">
+    <div id="cirList" class="list2" style="display:flex;flex-direction:column;gap:8px"></div>
+    <h3 style="margin:6px 0 -4px;font-size:13px;color:var(--muted);text-transform:uppercase">Vẽ đường tròn mới</h3>
+    <div class="note" id="cirSys"></div>
+    <div class="seg" id="cirCM"><button data-v="pt" class="on">Tâm là điểm có sẵn</button><button data-v="xy">Nhập tọa độ tâm</button></div>
+    <label class="f" id="cirPtL">Điểm tâm<select id="cirPt"></select></label>
+    <div class="row2" id="cirXY" style="display:none">
+      <label class="f"><span>N tâm (Bắc) <small class="sub">= Y trong AutoCAD</small></span><input id="cirN" inputmode="decimal"></label>
+      <label class="f"><span>E tâm (Đông) <small class="sub">= X trong AutoCAD</small></span><input id="cirE" inputmode="decimal"></label>
+    </div>
+    <label class="f">Bán kính R (m)<input id="cirR" inputmode="decimal"></label>
+    <div id="cirMsg"></div>
+    <button class="btn pri" id="cirGo">Vẽ đường tròn</button>
+  </div></div>
+</section>
+
+<!-- Lấy điểm trên đường tròn -->
+<section id="cpt" class="sheet">
+  <div class="top"><button class="ib" data-close="cpt">←</button><h1 id="cptTitle">Lấy điểm trên đường tròn</h1></div>
+  <div class="scroll"><div class="form">
+    <div class="note" id="cptInfo"></div>
+    <div class="seg" id="cptMode"><button data-v="div" class="on">Chia đều</button><button data-v="arc">Theo cung</button><button data-v="ang">Theo góc</button><button data-v="tap">Chạm</button><button data-v="seg">Giữa 2 điểm</button></div>
+    <div id="cptSegBox" style="display:none;flex-direction:column;gap:12px">
+      <div class="note" id="cptSegInfo"></div>
+      <button class="btn pri" id="cptSegPick">Chọn điểm đầu, điểm cuối trên bản đồ</button>
+      <button class="btn" id="cptSegFlip">⇄ Lấy cung phía bên kia</button>
+      <div class="seg" id="cptSegHow"><button data-v="n" class="on">Chia đều n phần</button><button data-v="s">Theo khoảng cách cung</button></div>
+      <label class="f" id="cptSegNL">Số phần<input id="cptSegN" inputmode="numeric" value="4"></label>
+      <label class="f" id="cptSegSL" style="display:none">Khoảng cách cung (m), tính từ điểm đầu<input id="cptSegS" inputmode="decimal" value="2"></label>
+      <label class="opt"><input type="checkbox" id="cptSegDel" checked><span id="cptSegDelT">Xóa các điểm đã có nằm trong cung (chia lại, không chồng điểm)</span></label>
+    </div>
+    <div id="cptDiv" class="row2"><label class="f">Số điểm<input id="cptN" inputmode="numeric" value="8"></label><label class="f">Góc bắt đầu α (độ)<input id="cptA0" inputmode="decimal" value="0"></label></div>
+    <div id="cptArc" class="row2" style="display:none"><label class="f">Khoảng cách cung (m)<input id="cptS" inputmode="decimal" value="5"></label><label class="f">Góc bắt đầu α (độ)<input id="cptA1" inputmode="decimal" value="0"></label><label class="f">Số điểm (trống = hết vòng)<input id="cptCnt" inputmode="numeric"></label></div>
+    <label class="f" id="cptAngL" style="display:none">Các góc phương vị (độ, cách nhau dấu chấm phẩy; viết 45 30 15 cho 45°30'15")<input id="cptAng" value="0; 90; 180; 270"></label>
+    <div id="cptDir" class="seg"><button data-v="cw" class="on">↻ Thuận chiều kim</button><button data-v="ccw">↺ Ngược chiều kim</button></div>
+    <div id="cptMsg"></div>
+    <details class="optBox" id="cptOpt"><summary>Tùy chọn: tên điểm, Z <span id="cptOptS"></span></summary>
+      <div class="optIn">
+        <div class="row2"><label class="f">Tên bắt đầu bằng<input id="cptPre" value="T"></label><label class="f">Số đầu tiên<input id="cptNo" inputmode="numeric"></label></div>
+        <label class="f">Z cho điểm mới (để trống nếu không cần)<input id="cptZ" inputmode="decimal"></label>
+        <div class="note">Góc phương vị α tính từ hướng Bắc (trục N, tức trục Y trong AutoCAD) theo chiều kim đồng hồ: N = N tâm + R·cos α, E = E tâm + R·sin α.</div>
+      </div>
+    </details>
+  </div></div>
+  <div class="foot"><button class="btn" data-close="cpt">Hủy</button><button class="btn pri" id="cptGo">Thêm điểm</button></div>
+</section>
+
+<!-- Nhập tọa độ điểm -->
+<section id="inp" class="sheet">
+  <div class="top"><button class="ib" data-close="inp">✕</button><h1>Nhập tọa độ điểm</h1></div>
+  <div class="scroll"><div class="form">
+    <button class="bigopt" id="inHand"><b>✎</b><span>Gõ tay<small>Nhập Tên, N, E, Z cho từng điểm</small></span></button>
+    <button class="bigopt" id="inFile"><b>▦</b><span>File Excel, CSV, TXT<small>Chọn cột Tên, N, E, Z sau khi mở file</small></span></button>
+    <button class="bigopt" id="inPhoto"><b>📷</b><span>Chụp ảnh danh sách điểm<small>Chụp từng trang, app đọc số rồi cho soát lại</small></span></button>
+    <button class="bigopt" id="inPdf"><b>PDF</b><span>File PDF<small>Đọc bảng tọa độ trong PDF, kể cả PDF scan</small></span></button>
+    <button class="bigopt" id="inDxf"><b>⌗</b><span>Bản vẽ DXF, DWG làm nền<small>Mặt bằng nằm dưới các điểm, cùng hệ tọa độ</small></span></button>
+    <button class="bigopt" id="inWifi"><b>📶</b><span>Nhận file qua Wi-Fi<small>Gửi bản vẽ, danh sách điểm từ máy tính sang điện thoại</small></span></button>
+    <div class="note" id="inpNote"></div>
+  </div></div>
+</section>
+
+<!-- Chụp ảnh danh sách điểm -->
+<section id="ocr" class="sheet">
+  <div class="top"><button class="ib" id="ocrBack">←</button><h1>Chụp danh sách điểm</h1></div>
+  <div class="scroll"><div class="form">
+    <div class="note">Chụp lần lượt trang 1, trang 2... Chụp thẳng, đủ sáng, cả bảng nằm trong khung. Chạm vào ảnh nhỏ để chụp lại hoặc xóa trang đó. Chụp xong bấm <b>Kết thúc</b>.</div>
+    <div id="ocrPages"></div>
+    <div class="row2"><button class="btn pri" id="ocrCam">📷 Chụp trang 1</button><button class="btn" id="ocrPick">Chọn ảnh có sẵn</button></div>
+    <div class="note" id="ocrMsg"></div>
+  </div></div>
+  <div class="foot"><button class="btn" id="ocrClear">Bỏ hết</button><button class="btn pri" id="ocrDone">Kết thúc</button></div>
+</section>
+
+<!-- Soát số liệu đọc được -->
+<section id="rev" class="sheet">
+  <div class="top"><button class="ib" id="revBack">←</button><h1>Soát số liệu</h1></div>
+  <div class="scroll"><div class="form" style="gap:10px">
+    <div class="note" id="revNote"></div>
+    <div id="revList"></div>
+  </div></div>
+  <div class="foot"><button class="btn" id="revMore">Chụp thêm</button><button class="btn pri" id="revGo">Tiếp: chọn cột</button></div>
+</section>
+
+<!-- Chọn file điểm -->
+<section id="files" class="sheet">
+  <div class="top"><button class="ib" data-close="files">←</button><h1>Chọn file điểm</h1></div>
+  <div class="scroll"><div class="form">
+    <div class="note">Chỉ điểm của file đang mở mới hiện trên bản đồ. Chọn file xong ổ khóa tự khóa lại.</div>
+    <div id="fileList" class="list2" style="display:flex;flex-direction:column;gap:8px"></div>
+    <button class="btn" id="filesNew">＋ Nạp file mới</button>
+  </div></div>
+</section>
+
+<!-- Cài đặt -->
+<!-- Nhận file qua Wi-Fi -->
+<section id="wifi" class="sheet">
+  <div class="top"><button class="ib" data-close="wifi">✕</button><h1>Nhận file qua Wi-Fi</h1></div>
+  <div class="scroll"><div class="form">
+    <div id="wfOn">
+      <div class="note">Trên máy tính dùng chung Wi-Fi với điện thoại (hoặc bắt điểm phát từ điện thoại), mở trình duyệt và gõ địa chỉ:</div>
+      <div class="wfBig" id="wfAddr"></div>
+      <div class="note">Rồi nhập mã:</div>
+      <div class="wfBig wfCode" id="wfCode"></div>
+      <div class="note" id="wfChg" style="display:none"></div>
+      <div class="note">Kéo thả file DWG, DXF, CSV, Excel, PDF vào trang đó, file về thẳng app. Trang đó cũng tải được danh sách điểm của file đang mở về máy tính.<br>Máy tính đã chọn "Nhớ máy tính này" thì lần sau không phải nhập mã. Lưu dấu trang trên trình duyệt để lần sau bấm là vào.<br>Đóng màn này là tắt nhận file. Mỗi lần mở có mã mới.</div>
+      <div class="row2" id="wfKnownRow"><span class="note" id="wfKnown" style="flex:1;margin:0"></span><button class="btn" id="wfForget">Quên các máy</button></div>
+    </div>
+    <div id="wfOff" class="note" style="display:none"></div>
+    <div class="row2" id="wfRetryRow" style="display:none"><button class="btn pri" id="wfRetry">Mở lại</button></div>
+    <div class="note" id="wfMsg"></div>
+    <div id="wfList"></div>
+  </div></div>
+  <div class="foot"><button class="btn danger" id="wfStop">Tắt nhận file</button></div>
+</section>
+
+<section id="set" class="sheet">
+  <div class="top"><button class="ib" data-close="set">←</button><h1>Cài đặt</h1></div>
+  <div class="scroll"><div class="form set" id="setForm"></div></div>
+</section>
+
+<section id="tsend" class="sheet">
+  <div class="top"><button class="ib" data-close="tsend">←</button><h1 id="tsTitle">Gửi điểm vào máy</h1></div>
+  <div class="scroll"><div class="form" id="tsBody"></div></div>
+  <div class="foot"><button class="btn danger" id="tsStop" style="display:none">Dừng</button><button class="btn" data-close="tsend">Đóng</button><button class="btn" id="tsShare" style="display:none">Chia sẻ khác</button><button class="btn pri" id="tsGo">Gửi</button></div>
+</section>
+<section id="cable" class="sheet">
+  <div class="top"><button class="ib" data-close="cable">←</button><h1>Kiểm tra cáp, Bluetooth</h1></div>
+  <div class="scroll"><div class="form" id="cableBody"></div></div>
+</section>
+<section id="libPick" class="sheet">
+  <div class="top"><button class="ib" data-close="libPick">←</button><h1 id="lpTitle">File đã lưu</h1></div>
+  <div class="scroll"><div class="form" style="gap:8px">
+    <button class="lpAdd" id="lpAdd"><b>＋</b><span id="lpAddT">Chọn file từ máy</span></button>
+    <div class="libHead"><b id="lpHead">File đã lưu trong app</b><span id="libTotal"></span></div>
+    <div id="libList"></div>
+    <div class="note" id="lpEmpty" style="display:none"></div>
+  </div></div>
+</section>
+<div id="objBar" class="glass"></div>
+<div id="toast"></div>
+<div id="snack"><span id="snackTxt"></span><button id="snackUndo">Hoàn tác</button></div>
+<div id="dlg"><div id="dlgBox"><h2 id="dlgTitle"></h2><div id="dlgMsg"></div><input id="dlgIn"><div id="dlgBtns"></div></div></div>
+<div id="busy"><span id="busyTxt">Đang xử lý...</span></div>
+<input type="file" id="filePick" style="display:none">
+<input type="file" id="camPick" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="imgPick" accept="image/*" multiple style="display:none">
+<input type="file" id="pdfPick" accept="application/pdf,.pdf" style="display:none">
+
+<script src="parse.js"></script>
+<script src="geo.js"></script>
+<script src="ocr.js"></script>
+<script src="app.js"></script>
+<script src="cad.js"></script>
+</body>
+</html>

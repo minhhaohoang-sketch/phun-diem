@@ -1,0 +1,4 @@
+Bộ đọc file DWG trong app dùng:
+- LibreDWG (https://www.gnu.org/software/libredwg/, mã nguồn: https://github.com/LibreDWG/libredwg), giấy phép GNU GPL phiên bản 3 trở lên.
+- @mlightcad/libredwg-web 0.10.1 (https://github.com/mlightcad/libredwg-web), bản dịch LibreDWG sang WebAssembly, giấy phép GPL-3.0.
+Toàn văn giấy phép GPL-3.0: https://www.gnu.org/licenses/gpl-3.0.html

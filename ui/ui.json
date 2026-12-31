@@ -1,0 +1,26 @@
+{
+ "ui": 5400,
+ "name": "1.53",
+ "minCore": 54,
+ "files": {
+  "app.js": "a819f53341593dff241ca77a3b3a45bb47768295769ad7ec34343260be60863b",
+  "cad.js": "0ee42c5376094518a9ae9375cacd481a823901ecfba33f2b4681b3b3f567b3a0",
+  "geo.js": "ec9780a010329aa6f4f7d237b4fa339b72843f1d9b2eec22390be7b557a05a57",
+  "index.html": "b9bdf3e925a0281af7022238be3a080ded6fff9f67cc6984ed0a3cd003d2f4a2",
+  "ocr.js": "4b33c25d5b08231f0dd8435435b8d9e8c9abc04fb5f705323f0ae283cc324c1a",
+  "parse.js": "6caf21b4ff7e051c94d8a63924fd0794fefe5a7c1da8f1a2c0d779f63a768ae7",
+  "vendor/LICENSE-libredwg.txt": "a84b8b6dc61965c109194520e6b08dfc3e79ee49c466383dc1699d76e85cb3c8",
+  "vendor/LICENSE-pdfjs.txt": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+  "vendor/LICENSE-tesseract-core.txt": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+  "vendor/LICENSE-tesseract.js.md": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+  "vendor/core/tesseract-core-lstm.wasm.js": "eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680",
+  "vendor/core/tesseract-core-simd-lstm.wasm.js": "c58b46a4c796c0b8afccf77591d5b875b6896b45d402bbce8caa6f5362447b38",
+  "vendor/lang/eng.traineddata.gz": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91",
+  "vendor/libredwg/libredwg-web.js": "d8149b65fd46a9d453323efe4c8df31423f0cbfe0aa34c80518d369213396545",
+  "vendor/libredwg/libredwg-web.wasm": "c97614412e3cdf44e62f520fa877a50f2304e415c009a4567cdfb957efa0a9f9",
+  "vendor/pdf.min.mjs": "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42",
+  "vendor/pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
+  "vendor/tesseract.min.js": "000c27d9cd0def655f77b36c72a389c0ab13793aa31cb4d7aab56d09c0afbc7e",
+  "vendor/worker.min.js": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d"
+ }
+}
